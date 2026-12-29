@@ -27,7 +27,7 @@ The node can also be used as a tool by an AI agent.
 
 ## Cost
 
-Apify charges your account per minute of recording. On the free Apify plan this is $0.007 per minute, and speaker labels add $0.005 per minute. Failed recordings and recordings without speech are free, apart from a start fee of a small fraction of a cent for each run. See the [current prices](https://apify.com/gibbsindustries/audio-video-to-text/pricing).
+Apify charges your account per minute of recording. This is $0.005 per minute, and speaker labels add up to $0.005 per minute. Failed recordings and recordings without speech are free, apart from a start fee of a small fraction of a cent for each run. See the [current prices](https://apify.com/gibbsindustries/audio-video-to-text/pricing).
 
 ## Good to know
 
