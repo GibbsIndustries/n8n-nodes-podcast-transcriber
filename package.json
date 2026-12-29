@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-podcast-transcriber",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "n8n node that turns podcast feeds, audio and video links into text, with speaker labels and SRT or VTT subtitles",
 	"license": "MIT",
 	"homepage": "https://apify.com/gibbsindustries/audio-video-to-text",
@@ -16,7 +16,7 @@
 	],
 	"author": {
 		"name": "GibbsIndustries",
-		"email": "374931541+GibbsIndustries@users.noreply.github.com"
+		"email": "bgibbs1224@gmail.com"
 	},
 	"repository": {
 		"type": "git",
