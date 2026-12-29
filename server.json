@@ -1,0 +1,11 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.GibbsIndustries/podcast-transcriber",
+  "title": "Podcast & Audio Transcriber",
+  "description": "Podcast feeds, audio and video links to text with speaker labels, SRT and VTT. Runs on Apify.",
+  "version": "1.0.0",
+  "websiteUrl": "https://apify.com/gibbsindustries/audio-video-to-text",
+  "remotes": [
+    { "type": "streamable-http", "url": "https://mcp.apify.com?tools=gibbsindustries/audio-video-to-text" }
+  ]
+}
