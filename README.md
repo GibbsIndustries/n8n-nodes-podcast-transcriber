@@ -37,6 +37,10 @@ Apify charges your account per minute of recording. This is $0.005 per minute, a
 - The links you enter are sent to Apify, where the transcripts are stored under your own account.
 - Only transcribe recordings that you have the right to use.
 
+## Guide
+
+[How to add transcripts to every episode of your podcast](https://github.com/GibbsIndustries/n8n-nodes-podcast-transcriber/blob/main/docs/how-to-add-podcast-transcripts.md)
+
 ## Compatibility
 
 Tested with n8n 1.123.112.
