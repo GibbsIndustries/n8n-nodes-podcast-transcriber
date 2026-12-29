@@ -1,0 +1,26 @@
+{
+	"node": "n8n-nodes-podcast-transcriber.podcastTranscriber",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Marketing & Content", "Miscellaneous"],
+	"alias": [
+		"transcribe",
+		"transcription",
+		"speech to text",
+		"podcast",
+		"audio",
+		"video",
+		"mp3",
+		"srt",
+		"vtt",
+		"subtitles",
+		"captions",
+		"speaker",
+		"diarization",
+		"rss",
+		"apify"
+	],
+	"resources": {
+		"primaryDocumentation": [{ "url": "https://apify.com/gibbsindustries/audio-video-to-text" }]
+	}
+}

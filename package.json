@@ -1,0 +1,57 @@
+{
+	"name": "n8n-nodes-podcast-transcriber",
+	"version": "0.1.0",
+	"description": "n8n node that turns podcast feeds, audio and video links into text, with speaker labels and SRT or VTT subtitles",
+	"license": "MIT",
+	"homepage": "https://apify.com/gibbsindustries/audio-video-to-text",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"transcription",
+		"podcast",
+		"speech-to-text",
+		"diarization",
+		"subtitles",
+		"apify"
+	],
+	"author": {
+		"name": "GibbsIndustries",
+		"email": "374931541+GibbsIndustries@users.noreply.github.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/GibbsIndustries/n8n-nodes-podcast-transcriber.git"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/ApifyApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/PodcastTranscriber/PodcastTranscriber.node.js"
+		]
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "^1.7.4",
+		"eslint": "^9.32.0",
+		"prettier": "^3.6.2",
+		"release-it": "^21.3.0",
+		"typescript": "^5.9.2"
+	}
+}
