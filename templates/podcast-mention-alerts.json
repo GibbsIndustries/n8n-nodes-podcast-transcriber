@@ -1,0 +1,684 @@
+{
+  "name": "Email alerts when podcasts mention your brand, with quotes and times",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Email alerts when a podcast mentions your brand\n\nFor PR, marketing and research teams who want to know when a podcast says a name, and exactly where.\n\n### How it works\n1. Every morning the workflow reads the feeds you list and picks episodes it has not finished yet.\n2. An Apify tool transcribes them in one run, up to your spending limit.\n3. The transcripts are searched for your keywords. Matches keep the sentence around them and the time in the episode.\n4. You get one email with the quotes and any problems. No matches and no problems means no email.\n\n### Setup\n1. Fill in **Settings**: podcasts, keywords, email addresses and limits.\n2. Create an Apify account and copy your API token. In n8n add a **Header Auth** credential named `Authorization` with the value `Bearer YOUR_TOKEN`, and select it in the three HTTP Request nodes.\n3. Add your SMTP credential to **Send the email**.\n4. Run it once by hand, then activate it.\n\n### Good to know\n- Transcription is paid per minute of audio. The maker of the Apify tool published this template.\n- 25 European languages work. Automatic transcripts misspell names, so add common misspellings as keywords.\n- Finished episodes are remembered only while the workflow is active. Each test by hand transcribes again.\n\n### Customization\nReplace the email with Slack or a spreadsheet after **Find mentions**.",
+        "width": 500,
+        "height": 840
+      },
+      "id": "297aea35-5146-5207-9221-f9e963dde66a",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Pick new episodes\nReads each feed and skips episodes that are already finished or too old.",
+        "width": 1280,
+        "height": 400,
+        "color": 7
+      },
+      "id": "08442b04-1b8e-5b1f-a15a-6d20acc08b07",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Transcribe within your limit\nOne run for all new episodes. It stops at the spending limit in Settings.",
+        "width": 860,
+        "height": 680,
+        "color": 7
+      },
+      "id": "99e83179-d033-55c8-a3eb-9b184092593b",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find and report mentions\nOne email a day at most. Episodes that failed are tried again, up to three times.",
+        "width": 1200,
+        "height": 680,
+        "color": 7
+      },
+      "id": "e11ba946-74d8-5679-98a8-a70c7d31433c",
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "1b70a043-a569-5458-b176-4c49eb5220d6",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "podcasts",
+              "name": "podcasts",
+              "value": "My favorite show | https://example.com/feed.xml\nAnother show | https://example.com/another-feed.xml",
+              "type": "string"
+            },
+            {
+              "id": "keywords",
+              "name": "keywords",
+              "value": "Your Brand, Yourbrand, Competitor Name",
+              "type": "string"
+            },
+            {
+              "id": "emailTo",
+              "name": "emailTo",
+              "value": "YOUR_EMAIL_ADDRESS",
+              "type": "string"
+            },
+            {
+              "id": "emailFrom",
+              "name": "emailFrom",
+              "value": "YOUR_SENDER_ADDRESS",
+              "type": "string"
+            },
+            {
+              "id": "daysBack",
+              "name": "daysBack",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "episodesPerShow",
+              "name": "episodesPerShow",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "maxCostUsd",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "labelSpeakers",
+              "name": "labelSpeakers",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "379836d4-7690-5c0a-bfc2-a57fbc18875a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        40,
+        60
+      ],
+      "notesInFlow": true,
+      "notes": "Edit everything here"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per podcast. Each line of the setting is \"Name | feed address\".\nconst shows = $json.podcasts.split('\\n').map((line) => line.trim()).filter(Boolean).map((line) => {\n  const at = line.lastIndexOf('|');\n  const feed = line.slice(at + 1).trim();\n  return { show: at > 0 ? line.slice(0, at).trim() : feed, feed };\n});\nif (!shows.length) throw new Error('Add at least one podcast feed in Settings.');\nif (!$json.keywords.split(',').some((word) => word.trim())) throw new Error('Add at least one keyword in Settings.');\nreturn shows.map((json) => ({ json }));"
+      },
+      "id": "dcee0a88-a84a-52af-ab3a-12a666f0b1ad",
+      "name": "List podcasts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.feed }}",
+        "options": {}
+      },
+      "id": "24cf8142-76dc-5e49-a5ea-680a157a1713",
+      "name": "Read the feeds",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keeps recent episodes that are not finished, newest first, up to the limit for each podcast.\nconst settings = $('Settings').first().json;\nconst memory = $getWorkflowStaticData('global');\nconst finished = memory.finished || {};\nconst oldest = Date.now() - settings.daysBack * 24 * 60 * 60 * 1000;\nconst problems = [];\nconst found = [];\nconst seen = new Set();\n\n$input.all().forEach((item, i) => {\n  const { show } = $('List podcasts').itemMatching(i)?.json || { show: 'A podcast' };\n  const episode = item.json;\n  if (episode.error) {\n    problems.push(`${show}: the feed could not be read (${episode.error.message || episode.error}).`);\n    return;\n  }\n  const audio = episode.enclosure?.url;\n  const published = Date.parse(episode.isoDate || episode.pubDate || '');\n  if (!audio || seen.has(audio) || finished[audio] || !(published >= oldest)) return;\n  seen.add(audio);\n  found.push({ show, title: episode.title || 'Untitled episode', link: /^https?:/.test(episode.link || '') ? episode.link : audio, audio, published });\n});\n\nconst count = {};\nconst episodes = found.sort((a, b) => b.published - a.published).filter(({ show }) => {\n  count[show] = (count[show] || 0) + 1;\n  return count[show] <= settings.episodesPerShow;\n});\nreturn [{ json: { episodes, problems } }];"
+      },
+      "id": "85891dc2-5fbe-5589-862d-2caea31934c1",
+      "name": "Pick new episodes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ecfe1ff2-1bc7-5f09-9caf-8cd62747439a",
+              "leftValue": "={{ $json.episodes.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f64cd114-5d7c-5450-aa9c-6617a90e5161",
+      "name": "Any new episodes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/gibbsindustries~audio-video-to-text/runs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $('Settings').first().json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ urls: $json.episodes.map((episode) => episode.audio), speakers: $('Settings').first().json.labelSpeakers }) }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "05f10ff8-5462-58f0-b44b-3cf53e09ec4c",
+      "name": "Start transcription",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        60
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "073d9068-d82f-5fb2-bfb1-500d4e266189",
+              "leftValue": "={{ ['READY', 'RUNNING'].includes($json.data.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "056da4f4-6095-5cb5-aa3b-14022cfad9b2",
+      "name": "Is it still running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            }
+          ]
+        },
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "82986a04-bf12-5324-b756-8980da9d3c66",
+      "name": "Check progress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.data.defaultDatasetId }}/items",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "8dbeaf1d-ae99-5242-a0ca-2d3cb47b3bb2",
+      "name": "Get transcripts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        60
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "problem",
+              "name": "problem",
+              "value": "={{ 'Apify did not answer as expected: ' + (String($json.error?.message || '').match(/message\\W+(\\w.+?)[\\\\\"]+n?\\s*[\\\\n}]/)?.[1] || $json.error?.message || $json.error || 'unknown error') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "012313a4-ab6b-529a-9b9a-7151226ce2a1",
+      "name": "Note what failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Searches each transcript for the keywords and keeps the text around every match.\nconst settings = $('Settings').first().json;\nconst picked = $('Pick new episodes').first().json;\nconst rows = $input.all().map((item) => item.json);\nconst problems = [...picked.problems, ...rows.filter((row) => row.problem).map((row) => row.problem)];\nconst words = settings.keywords.split(',').map((word) => word.trim()).filter(Boolean).sort((a, b) => b.length - a.length);\nconst escaped = words.map((word) => word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&').replace(/\\s+/g, '\\\\s+'));\n// Whole words only, so \"Ford\" does not match \"afford\".\nconst pattern = new RegExp(`(?<![\\\\p{L}\\\\p{N}])(${escaped.join('|')})(?![\\\\p{L}\\\\p{N}])`, 'giu');\n\nconst mentions = [];\nconst finished = [];\nconst failed = [];\nlet checked = 0;\n\nfor (const episode of picked.episodes) {\n  const row = rows.find((candidate) => candidate.url === episode.audio);\n  if (!row) {\n    if (!rows.some((candidate) => candidate.problem)) problems.push(`${episode.show}, \"${episode.title}\": not transcribed. The spending limit or the run ended first.`);\n    continue;\n  }\n  if (row.status === 'failed') {\n    problems.push(`${episode.show}, \"${episode.title}\": ${row.error || 'could not be transcribed.'}`);\n    failed.push(episode.audio);\n    continue;\n  }\n  finished.push(episode.audio);\n  checked += 1;\n\n  // Join the timed pieces so that a name split over two of them is still found.\n  const parts = row.segments || [];\n  let text = '';\n  const starts = parts.map((part) => {\n    const at = text.length;\n    text += part.text + ' ';\n    return at;\n  });\n  const partAt = (position) => {\n    let i = starts.length - 1;\n    while (i > 0 && starts[i] > position) i -= 1;\n    return i;\n  };\n  let last = null;\n  for (const match of text.matchAll(pattern)) {\n    const from = partAt(match.index);\n    const to = partAt(match.index + match[0].length - 1);\n    const first = Math.max(0, from - 1);\n    const end = Math.min(parts.length - 1, to + 1);\n    // Matches close together become one quote.\n    if (last && first <= last.end + 1) {\n      last.end = Math.max(last.end, end);\n      if (!last.keywords.some((word) => word.toLowerCase() === match[1].toLowerCase())) last.keywords.push(match[1]);\n    } else {\n      last = { episode, first, end, keywords: [match[1]], seconds: Math.floor(parts[from].start), speaker: parts[from].speaker || '', parts };\n      mentions.push(last);\n    }\n  }\n}\n\nreturn [{\n  json: {\n    checked,\n    problems,\n    finished,\n    failed,\n    mentions: mentions.map(({ episode, first, end, keywords, seconds, speaker, parts }) => ({\n      show: episode.show,\n      title: episode.title,\n      link: episode.link,\n      listen: `${episode.audio}#t=${seconds}`,\n      time: [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, '0')).join(':'),\n      speaker,\n      keywords,\n      quote: parts.slice(first, end + 1).map((part) => part.text).join(' '),\n    })),\n  },\n}];"
+      },
+      "id": "8c2bc522-a1bb-59b7-b51d-c18e29160c05",
+      "name": "Find mentions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "72755be3-d91e-5e59-a6f1-6eef468a2390",
+              "leftValue": "={{ $json.mentions.length + $json.problems.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7e45eaab-c6dc-5372-afb4-3b41d45cb568",
+      "name": "Anything to report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2300,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { mentions, problems, checked } = $json;\nconst safe = (text) => String(text).replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`);\nconst plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;\nlet html = `<p>${plural(mentions.length, 'mention')} in ${plural(checked, 'new episode')}.</p>`;\nlet heading = '';\nfor (const mention of mentions) {\n  const title = `${mention.show}: ${mention.title}`;\n  if (title !== heading) html += `<h3><a href=\"${safe(mention.link)}\">${safe(title)}</a></h3>`;\n  heading = title;\n  html += `<p><a href=\"${safe(mention.listen)}\">${mention.time}</a> <b>${safe(mention.keywords.join(', '))}</b>${mention.speaker ? ` (${safe(mention.speaker)})` : ''}<br>${safe(mention.quote)}</p>`;\n}\nif (problems.length) html += `<h3>Needs a look</h3><ul>${problems.map((problem) => `<li>${safe(problem)}</li>`).join('')}</ul>`;\nconst subject = mentions.length ? `${plural(mentions.length, 'podcast mention')} found` : 'Podcast alerts: something needs a look';\nreturn [{ json: { subject, html } }];"
+      },
+      "id": "c0ec7c8d-778c-5122-8b74-cba972d9b480",
+      "name": "Write the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.emailFrom }}",
+        "toEmail": "={{ $('Settings').first().json.emailTo }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a6841aaf-fc5d-55d9-ae6c-77152727f5cd",
+      "name": "Send the email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2760,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Runs after the email, so a failed email never hides a mention. Saved only while the workflow is active.\nconst { finished, failed } = $('Find mentions').first().json;\nconst memory = $getWorkflowStaticData('global');\nmemory.finished = memory.finished || {};\nmemory.attempts = memory.attempts || {};\nfor (const audio of failed) {\n  memory.attempts[audio] = (memory.attempts[audio] || 0) + 1;\n  if (memory.attempts[audio] >= 3) finished.push(audio);\n}\nfor (const audio of finished) {\n  memory.finished[audio] = Date.now();\n  delete memory.attempts[audio];\n}\n// Forget entries once they are far older than any episode the workflow still looks at.\nconst keep = Math.max(60, $('Settings').first().json.daysBack * 2) * 24 * 60 * 60 * 1000;\nfor (const [audio, time] of Object.entries(memory.finished)) if (Date.now() - time > keep) delete memory.finished[audio];\nreturn [{ json: { remembered: finished.length } }];"
+      },
+      "id": "701aaa14-791b-55e8-baf3-1e07d187134e",
+      "name": "Remember finished episodes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "List podcasts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List podcasts": {
+      "main": [
+        [
+          {
+            "node": "Read the feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the feeds": {
+      "main": [
+        [
+          {
+            "node": "Pick new episodes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick new episodes": {
+      "main": [
+        [
+          {
+            "node": "Any new episodes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any new episodes?": {
+      "main": [
+        [
+          {
+            "node": "Start transcription",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start transcription": {
+      "main": [
+        [
+          {
+            "node": "Is it still running?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it still running?": {
+      "main": [
+        [
+          {
+            "node": "Check progress",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get transcripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check progress": {
+      "main": [
+        [
+          {
+            "node": "Is it still running?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get transcripts": {
+      "main": [
+        [
+          {
+            "node": "Find mentions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note what failed": {
+      "main": [
+        [
+          {
+            "node": "Find mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find mentions": {
+      "main": [
+        [
+          {
+            "node": "Anything to report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to report?": {
+      "main": [
+        [
+          {
+            "node": "Write the email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remember finished episodes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the email": {
+      "main": [
+        [
+          {
+            "node": "Send the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the email": {
+      "main": [
+        [
+          {
+            "node": "Remember finished episodes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

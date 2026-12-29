@@ -41,6 +41,13 @@ Apify charges your account per minute of recording. This is $0.005 per minute, a
 
 [How to add transcripts to every episode of your podcast](https://github.com/GibbsIndustries/n8n-nodes-podcast-transcriber/blob/main/docs/how-to-add-podcast-transcripts.md)
 
+## Workflow templates
+
+Import these files in n8n. They use HTTP Request nodes, so they also work without this package.
+
+- [Email alerts when podcasts mention your brand](templates/podcast-mention-alerts.json)
+- [Supplier sheet updates to resized product images and a fix list](templates/supplier-sheet-images.json)
+
 ## Compatibility
 
 Tested with n8n 1.123.112.

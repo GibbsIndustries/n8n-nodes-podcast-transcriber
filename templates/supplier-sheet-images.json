@@ -1,0 +1,803 @@
+{
+  "name": "Turn supplier sheet updates into resized product images and a fix list",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Turn supplier sheet updates into ready-to-upload images\n\nFor store owners and agencies whose suppliers send product sheets full of image links.\n\n### How it works\n1. Every weekday morning the workflow reads the sheet and finds products whose image links are new or changed.\n2. An Apify tool downloads those images, makes them the size and format your store needs, and names them by SKU.\n3. Every image is checked. Broken links, images that are too small and products without images go on a fix list for the supplier.\n4. You get one email with the ZIP links and the new problems. Nothing new means no email.\n\n### Setup\n1. Fill in **Settings**: sheet link, column names, image rules, limits and email addresses. A Google Sheet must be viewable by anyone with the link.\n2. Create an Apify account and copy your API token. In n8n add a **Header Auth** credential named `Authorization` with the value `Bearer YOUR_TOKEN`, and select it in the four Apify nodes of section 2.\n3. Add your SMTP credential to **Send the email**.\n4. Run it once by hand, then activate it.\n\n### Good to know\n- You pay Apify for each saved image. Broken links are free. The maker of the Apify tool published this template.\n- Products are remembered only while the workflow is active. Each test by hand downloads them again.\n- Apify keeps the ZIP files for a limited time, so save them soon.\n\n### Customization\nSend the fix list to the supplier, or upload the images to your store after **Check every image**.",
+        "width": 500,
+        "height": 980
+      },
+      "id": "297aea35-5146-5207-9221-f9e963dde66a",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Find new and changed products\nCompares the sheet with the last run, so finished products are not downloaded or charged again.",
+        "width": 1280,
+        "height": 680,
+        "color": 7
+      },
+      "id": "08442b04-1b8e-5b1f-a15a-6d20acc08b07",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Download, resize and rename\nOne run for all changed products. It stops at the spending limit in Settings.",
+        "width": 1140,
+        "height": 680,
+        "color": 7
+      },
+      "id": "99e83179-d033-55c8-a3eb-9b184092593b",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Check images and report\nEach problem is reported once. Broken links are tried again on the next two runs.",
+        "width": 1220,
+        "height": 680,
+        "color": 7
+      },
+      "id": "e11ba946-74d8-5679-98a8-a70c7d31433c",
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "7abe8960-22bc-5287-bb36-dd686351561e",
+      "name": "Every weekday morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sheetUrl",
+              "name": "sheetUrl",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0",
+              "type": "string"
+            },
+            {
+              "id": "skuColumn",
+              "name": "skuColumn",
+              "value": "SKU",
+              "type": "string"
+            },
+            {
+              "id": "imageColumns",
+              "name": "imageColumns",
+              "value": "Image 1, Image 2, Image 3",
+              "type": "string"
+            },
+            {
+              "id": "smallestPixels",
+              "name": "smallestPixels",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "longestSidePixels",
+              "name": "longestSidePixels",
+              "value": 2000,
+              "type": "number"
+            },
+            {
+              "id": "squareWithWhiteEdges",
+              "name": "squareWithWhiteEdges",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "format",
+              "name": "format",
+              "value": "jpg",
+              "type": "string"
+            },
+            {
+              "id": "maxImagesPerRun",
+              "name": "maxImagesPerRun",
+              "value": 500,
+              "type": "number"
+            },
+            {
+              "id": "maxCostUsd",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "emailTo",
+              "name": "emailTo",
+              "value": "YOUR_EMAIL_ADDRESS",
+              "type": "string"
+            },
+            {
+              "id": "emailFrom",
+              "name": "emailFrom",
+              "value": "YOUR_SENDER_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "379836d4-7690-5c0a-bfc2-a57fbc18875a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        40,
+        60
+      ],
+      "notesInFlow": true,
+      "notes": "Edit everything here"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.sheetUrl.trim().replace(/^(https:\\/\\/docs\\.google\\.com\\/spreadsheets\\/d\\/(?!e\\/)[\\w-]+)(?:.*?gid=(\\d+))?.*$/, (all, sheet, tab) => sheet + '/export?format=csv' + (tab ? '&gid=' + tab : '')) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "84121588-08bd-5439-87d5-0b3c71d7186b",
+      "name": "Get the sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "enableBOM": true,
+          "relaxQuotes": true,
+          "includeEmptyCells": true
+        }
+      },
+      "id": "db1a431d-eefb-5472-ab3b-f2f304f5fb94",
+      "name": "Read the rows",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        60
+      ],
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "problem",
+              "name": "problem",
+              "value": "={{ 'The sheet could not be read: ' + (String($json.error?.message || '').match(/message\\W+(\\w.+?)[\\\\\"]+n?\\s*[\\\\n}]/)?.[1] || $json.error?.message || $json.error || 'unknown error') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5fd2ae53-91a2-5615-9d10-4efb637ffce8",
+      "name": "Note sheet problem",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Groups the rows by SKU and keeps products whose image links are new or changed.\nconst settings = $('Settings').first().json;\nconst known = $getWorkflowStaticData('global').products || {};\nconst rows = $input.all().map((item) => item.json).filter((row) => Object.keys(row).length);\nconst failure = rows.find((row) => row.problem);\nconst result = { products: [], issues: [], problems: [], waiting: 0 };\nif (failure) return [{ json: { ...result, problems: [failure.problem] } }];\nif (!rows.length) return [{ json: { ...result, problems: ['The sheet has no rows.'] } }];\n\n// \"Image 1\", \"image_1\" and \"IMAGE 1\" are the same column.\nconst plain = (name) => String(name).toLowerCase().replace(/[\\s_-]+/g, '');\nconst columns = Object.keys(rows[0]);\nconst find = (wanted) => columns.find((column) => plain(column) === plain(wanted));\nconst wantedImages = settings.imageColumns.split(',').map((name) => name.trim()).filter(Boolean);\nconst missing = [settings.skuColumn, ...wantedImages].filter((name) => !find(name));\nif (missing.length || !wantedImages.length) {\n  return [{ json: { ...result, problems: [`The sheet has no column named ${missing.join(', ') || 'for images'}. Check the names in Settings, and that anyone with the link can view the sheet.`] } }];\n}\n\nconst products = new Map();\nlet withoutSku = 0;\nfor (const row of rows) {\n  // Characters that cannot be part of a file name become a dash.\n  const sku = String(row[find(settings.skuColumn)] ?? '').trim().replace(/[\\\\/:*?\"<>|,;\\t]+/g, '-');\n  const links = wantedImages.flatMap((name) => String(row[find(name)] ?? '').split(/[\\s|;]+|,(?=\\s*https?:)/)).map((link) => link.replace(/[,)\\]]+$/, '')).filter((link) => /^https?:\\/\\//.test(link));\n  if (!sku) {\n    if (Object.values(row).some((value) => String(value).trim())) withoutSku += 1;\n    continue;\n  }\n  products.set(sku, [...new Set([...(products.get(sku) || []), ...links])]);\n}\nif (withoutSku) result.issues.push({ sku: '', problem: `${withoutSku} row${withoutSku === 1 ? ' has' : 's have'} no SKU` });\n\nlet images = 0;\nfor (const [sku, links] of products) {\n  if (!links.length) result.issues.push({ sku, problem: 'No image link' });\n  else if (known[sku]?.links !== links.join(' ') || known[sku].retry) {\n    // Whole products only, so a ZIP always holds the full set of a product.\n    if (images && images + links.length > settings.maxImagesPerRun) result.waiting += 1;\n    else {\n      images += links.length;\n      result.products.push({ sku, links });\n    }\n  }\n}\nreturn [{ json: result }];"
+      },
+      "id": "ed05309f-3bb9-54d1-908e-62d6d7d2f152",
+      "name": "Compare with last run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dbb4adfe-8448-5ce3-9041-665af389d7aa",
+              "leftValue": "={{ $json.products.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4ecbd20e-f4d1-5aa0-b289-6383ef834592",
+      "name": "Any changed products?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/gibbsindustries~product-image-downloader/runs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $('Settings').first().json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ imageUrls: $json.products.flatMap((product) => product.links.map((link) => product.sku + ',' + link)), format: $('Settings').first().json.format, size: $('Settings').first().json.longestSidePixels, square: $('Settings').first().json.squareWithWhiteEdges }) }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "c3e904d1-a8be-5d47-9b58-7edaa42840b6",
+      "name": "Start image download",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        60
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "073d9068-d82f-5fb2-bfb1-500d4e266189",
+              "leftValue": "={{ ['READY', 'RUNNING'].includes($json.data.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "056da4f4-6095-5cb5-aa3b-14022cfad9b2",
+      "name": "Is it still running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            }
+          ]
+        },
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "82986a04-bf12-5324-b756-8980da9d3c66",
+      "name": "Check progress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/key-value-stores/{{ $json.data.defaultKeyValueStoreId }}/records/SUMMARY",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "9c4a9d20-b8a3-52b3-9db3-13e3f66e92c6",
+      "name": "Get ZIP links",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $('Is it still running?').last(1).json.data.defaultDatasetId }}/items",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "eca023c6-a57b-50a3-bcc3-6c8b081f71ce",
+      "name": "Get image details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2020,
+        60
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "problem",
+              "name": "problem",
+              "value": "={{ 'Apify did not answer as expected: ' + (String($json.error?.message || '').match(/message\\W+(\\w.+?)[\\\\\"]+n?\\s*[\\\\n}]/)?.[1] || $json.error?.message || $json.error || 'unknown error') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "012313a4-ab6b-529a-9b9a-7151226ce2a1",
+      "name": "Note what failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2020,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sorts the results into finished products, images to fix and products left for the next run.\nconst settings = $('Settings').first().json;\nconst compared = $('Compare with last run').first().json;\nconst memory = $getWorkflowStaticData('global');\nconst rows = $input.all().map((item) => item.json);\nconst failure = rows.find((row) => row.problem);\nconst problems = [...compared.problems, ...(failure ? [failure.problem] : [])];\nconst issues = [...compared.issues];\nconst done = [];\nlet waiting = compared.waiting;\nlet saved = 0;\n\nif (!failure) {\n  const results = new Map(rows.map((row) => [`${row.name} ${row.url}`, row]));\n  for (const { sku, links } of compared.products) {\n    const images = links.map((link) => results.get(`${sku} ${link}`));\n    if (images.some((image) => !image)) {\n      waiting += 1;\n      continue;\n    }\n    let broken = false;\n    for (const image of images) {\n      const longest = Math.max(image.width || 0, image.height || 0);\n      if (image.status !== 'saved') {\n        broken = true;\n        issues.push({ sku, link: image.url, problem: `Broken link: ${image.error}` });\n      } else if (longest < settings.smallestPixels) {\n        issues.push({ sku, link: image.url, problem: `Too small: ${longest} pixels, ${settings.smallestPixels} needed` });\n      }\n    }\n    // A link that is down today may work tomorrow, so try three runs before giving up.\n    const before = memory.products?.[sku];\n    const tries = before?.links === links.join(' ') ? (before.tries || 1) + 1 : 1;\n    // A retry that still fails brings nothing new, so it does not trigger another email.\n    if (tries === 1 || !broken) saved += images.filter((image) => image.status === 'saved').length;\n    done.push({ sku, links: links.join(' '), tries, retry: broken && tries < 3 });\n  }\n}\n\nif (!failure && compared.products.length && !done.length) problems.push('The run stopped before any product was complete. Raise the spending limit in Settings.');\n\nconst key = (issue) => [issue.sku, issue.link || '', issue.problem].join(' ');\nconst reported = new Set(memory.reported || []);\nreturn [{\n  json: {\n    saved,\n    waiting,\n    problems,\n    done,\n    zips: saved ? $('Get ZIP links').first().json.zips : [],\n    issues: issues.filter((issue) => !reported.has(key(issue))),\n    openIssues: issues.map(key),\n  },\n}];"
+      },
+      "id": "f86dd237-1a1f-5767-a7b4-0f1d4dbba57e",
+      "name": "Check every image",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "963eeaa9-a1e3-5cc0-b42e-8535a729c7cb",
+              "leftValue": "={{ $json.saved + $json.issues.length + $json.problems.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7e45eaab-c6dc-5372-afb4-3b41d45cb568",
+      "name": "Anything to report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2580,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { saved, waiting, problems, done, zips, issues } = $json;\nconst safe = (text) => String(text).replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`);\nconst plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;\nlet html = '';\nif (saved) {\n  html += `<p>${plural(saved, 'image')} ready from new or changed products.</p>`;\n  html += `<ul>${zips.map((zip) => `<li><a href=\"${safe(zip.url)}\">${safe(zip.zip)}</a> (${plural(zip.images, 'image')})</li>`).join('')}</ul>`;\n}\nif (waiting) html += `<p>${plural(waiting, 'product')} did not fit in this run and will be tried next time.</p>`;\nif (issues.length) {\n  html += '<h3>To fix with the supplier</h3><table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\"><tr><th>SKU</th><th>Problem</th><th>Link</th></tr>';\n  for (const issue of issues.slice(0, 200)) html += `<tr><td>${safe(issue.sku)}</td><td>${safe(issue.problem)}</td><td>${safe(issue.link || '')}</td></tr>`;\n  html += '</table>';\n  if (issues.length > 200) html += `<p>And ${issues.length - 200} more.</p>`;\n}\nif (problems.length) html += `<h3>Needs a look</h3><ul>${problems.map((problem) => `<li>${safe(problem)}</li>`).join('')}</ul>`;\nconst parts = [saved && `${plural(saved, 'product image')} ready`, issues.length && `${issues.length} to fix`, problems.length && 'something needs a look'].filter(Boolean);\nreturn [{ json: { subject: parts.join(', ').replace(/^./, (c) => c.toUpperCase()), html } }];"
+      },
+      "id": "c0ec7c8d-778c-5122-8b74-cba972d9b480",
+      "name": "Write the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.emailFrom }}",
+        "toEmail": "={{ $('Settings').first().json.emailTo }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a6841aaf-fc5d-55d9-ae6c-77152727f5cd",
+      "name": "Send the email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3040,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Runs after the email, so nothing is forgotten if the email fails. Saved only while the workflow is active.\nconst { done, openIssues, problems, waiting } = $('Check every image').first().json;\nconst memory = $getWorkflowStaticData('global');\nmemory.products = memory.products || {};\nfor (const { sku, links, tries, retry } of done) memory.products[sku] = { links, tries, retry };\n// A fixed problem is forgotten, so it is reported again if it comes back. A failed run changes nothing here.\nif (!problems.length) {\n  const checked = new Set(done.map(({ sku }) => sku));\n  const unchecked = (memory.reported || []).filter((issue) => issue.includes('://') && !checked.has(issue.split(' http')[0]));\n  memory.reported = [...new Set([...unchecked, ...openIssues])].slice(-5000);\n}\nreturn [{ json: { remembered: done.length, waiting } }];"
+      },
+      "id": "1c9b420c-6441-57c5-abe1-8c7f4530491b",
+      "name": "Remember finished products",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday morning": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the sheet": {
+      "main": [
+        [
+          {
+            "node": "Read the rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note sheet problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the rows": {
+      "main": [
+        [
+          {
+            "node": "Compare with last run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note sheet problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note sheet problem": {
+      "main": [
+        [
+          {
+            "node": "Compare with last run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with last run": {
+      "main": [
+        [
+          {
+            "node": "Any changed products?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any changed products?": {
+      "main": [
+        [
+          {
+            "node": "Start image download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check every image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start image download": {
+      "main": [
+        [
+          {
+            "node": "Is it still running?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it still running?": {
+      "main": [
+        [
+          {
+            "node": "Check progress",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get ZIP links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check progress": {
+      "main": [
+        [
+          {
+            "node": "Is it still running?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ZIP links": {
+      "main": [
+        [
+          {
+            "node": "Get image details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get image details": {
+      "main": [
+        [
+          {
+            "node": "Check every image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note what failed": {
+      "main": [
+        [
+          {
+            "node": "Check every image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check every image": {
+      "main": [
+        [
+          {
+            "node": "Anything to report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to report?": {
+      "main": [
+        [
+          {
+            "node": "Write the email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remember finished products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the email": {
+      "main": [
+        [
+          {
+            "node": "Send the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the email": {
+      "main": [
+        [
+          {
+            "node": "Remember finished products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
