@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Turn supplier sheet updates into ready-to-upload images\n\nFor store owners and agencies whose suppliers send product sheets full of image links.\n\n### How it works\n1. Every weekday morning the workflow reads the sheet and finds products whose image links are new or changed.\n2. An Apify tool downloads those images, makes them the size and format your store needs, and names them by SKU.\n3. Every image is checked. Broken links, images that are too small and products without images go on a fix list for the supplier.\n4. You get one email with the ZIP links and the new problems. Nothing new means no email.\n\n### Setup\n1. Fill in **Settings**: sheet link, column names, image rules, limits and email addresses. A Google Sheet must be viewable by anyone with the link.\n2. Create an Apify account and copy your API token. In n8n add a **Header Auth** credential named `Authorization` with the value `Bearer YOUR_TOKEN`, and select it in the four Apify nodes of section 2.\n3. Add your SMTP credential to **Send the email**.\n4. Run it once by hand, then activate it.\n\n### Good to know\n- You pay Apify for each saved image. Broken links are free. The maker of the Apify tool published this template.\n- Products are remembered only while the workflow is active. Each test by hand downloads them again.\n- Apify keeps the ZIP files for a limited time, so save them soon.\n\n### Customization\nSend the fix list to the supplier, or upload the images to your store after **Check every image**.",
+        "content": "## Turn supplier sheet updates into ready-to-upload images\n\nFor store owners and agencies whose suppliers send product sheets full of image links.\n\n### How it works\n1. Every weekday morning the workflow reads the sheet and finds products whose image links are new or changed.\n2. An Apify tool downloads those images, makes them the size and format your store needs, and names them by SKU.\n3. Every image is checked. Broken links, images that are too small and products without images go on a fix list for the supplier.\n4. You get one email with the ZIP links and the new problems. Nothing new means no email.\n\n### Setup\n1. Fill in **Settings**: sheet link, column names, image rules, limits and email addresses. A Google Sheet must be viewable by anyone with the link.\n2. Create an Apify account and copy your API token. Install the verified **Apify** node in n8n, add an **Apify API** credential with that token and select it in the three Apify nodes.\n3. Add your SMTP credential to **Send the email**.\n4. Run it once by hand, then activate it.\n\n### Good to know\n- You pay Apify for each saved image. Broken links are free. The maker of the Apify tool published this template.\n- Products are remembered only while the workflow is active. Each test by hand downloads them again.\n- Apify keeps the ZIP files for a limited time, so save them soon.\n\n### Customization\nSend the fix list to the supplier, or upload the images to your store after **Check every image**.",
         "width": 500,
         "height": 980
       },
@@ -35,7 +35,7 @@
     {
       "parameters": {
         "content": "## 2. Download, resize and rename\nOne run for all changed products. It stops at the spending limit in Settings.",
-        "width": 1140,
+        "width": 900,
         "height": 680,
         "color": 7
       },
@@ -60,7 +60,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2280,
+        2040,
         -120
       ]
     },
@@ -285,32 +285,27 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/gibbsindustries~product-image-downloader/runs",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "waitForFinish",
-              "value": "60"
-            },
-            {
-              "name": "maxTotalChargeUsd",
-              "value": "={{ $('Settings').first().json.maxCostUsd }}"
-            }
-          ]
+        "resource": "Actors",
+        "operation": "Run actor",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "kb96SNXTn99Cchenq",
+          "cachedResultName": "Bulk Image Resizer & Product Image Downloader (gibbsindustries/product-image-downloader)",
+          "cachedResultUrl": "https://apify.com/gibbsindustries/product-image-downloader"
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ imageUrls: $json.products.flatMap((product) => product.links.map((link) => product.sku + ',' + link)), format: $('Settings').first().json.format, size: $('Settings').first().json.longestSidePixels, square: $('Settings').first().json.squareWithWhiteEdges }) }}",
-        "options": {},
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ imageUrls: $json.products.flatMap((product) => product.links.map((link) => product.sku + ',' + link)), format: $('Settings').first().json.format, size: $('Settings').first().json.longestSidePixels, square: $('Settings').first().json.squareWithWhiteEdges }) }}",
+        "waitForFinish": true,
+        "memory": 1024,
+        "maxTotalChargeUsd": "={{ $('Settings').first().json.maxCostUsd }}",
+        "authentication": "apifyApi"
       },
-      "id": "c3e904d1-a8be-5d47-9b58-7edaa42840b6",
-      "name": "Start image download",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "1f2a8f09-8212-5dbd-b8ee-a6f6f85a5b22",
+      "name": "Download the images",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
       "position": [
         1180,
         60
@@ -319,80 +314,26 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "073d9068-d82f-5fb2-bfb1-500d4e266189",
-              "leftValue": "={{ ['READY', 'RUNNING'].includes($json.data.status) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
+        "resource": "Key-Value Stores",
+        "operation": "Get Key-Value Store Record",
+        "storeId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.defaultKeyValueStoreId }}"
         },
-        "options": {}
-      },
-      "id": "056da4f4-6095-5cb5-aa3b-14022cfad9b2",
-      "name": "Is it still running?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1440,
-        60
-      ]
-    },
-    {
-      "parameters": {
-        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "waitForFinish",
-              "value": "60"
-            }
-          ]
+        "recordKey": {
+          "__rl": true,
+          "mode": "key",
+          "value": "SUMMARY"
         },
-        "options": {},
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
-      },
-      "id": "82986a04-bf12-5324-b756-8980da9d3c66",
-      "name": "Check progress",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1440,
-        300
-      ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "url": "=https://api.apify.com/v2/key-value-stores/{{ $json.data.defaultKeyValueStoreId }}/records/SUMMARY",
-        "options": {},
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "authentication": "apifyApi"
       },
       "id": "9c4a9d20-b8a3-52b3-9db3-13e3f66e92c6",
       "name": "Get ZIP links",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
       "position": [
-        1760,
+        1480,
         60
       ],
       "retryOnFail": true,
@@ -402,17 +343,18 @@
     },
     {
       "parameters": {
-        "url": "=https://api.apify.com/v2/datasets/{{ $('Is it still running?').last(1).json.data.defaultDatasetId }}/items",
-        "options": {},
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "resource": "Datasets",
+        "operation": "Get items",
+        "datasetId": "={{ $('Download the images').first().json.defaultDatasetId }}",
+        "limit": 100000,
+        "authentication": "apifyApi"
       },
       "id": "eca023c6-a57b-50a3-bcc3-6c8b081f71ce",
       "name": "Get image details",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
       "position": [
-        2020,
+        1780,
         60
       ],
       "alwaysOutputData": true,
@@ -440,20 +382,20 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2020,
+        1780,
         360
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Sorts the results into finished products, images to fix and products left for the next run.\nconst settings = $('Settings').first().json;\nconst compared = $('Compare with last run').first().json;\nconst memory = $getWorkflowStaticData('global');\nconst rows = $input.all().map((item) => item.json);\nconst failure = rows.find((row) => row.problem);\nconst problems = [...compared.problems, ...(failure ? [failure.problem] : [])];\nconst issues = [...compared.issues];\nconst done = [];\nlet waiting = compared.waiting;\nlet saved = 0;\n\nif (!failure) {\n  const results = new Map(rows.map((row) => [`${row.name} ${row.url}`, row]));\n  for (const { sku, links } of compared.products) {\n    const images = links.map((link) => results.get(`${sku} ${link}`));\n    if (images.some((image) => !image)) {\n      waiting += 1;\n      continue;\n    }\n    let broken = false;\n    for (const image of images) {\n      const longest = Math.max(image.width || 0, image.height || 0);\n      if (image.status !== 'saved') {\n        broken = true;\n        issues.push({ sku, link: image.url, problem: `Broken link: ${image.error}` });\n      } else if (longest < settings.smallestPixels) {\n        issues.push({ sku, link: image.url, problem: `Too small: ${longest} pixels, ${settings.smallestPixels} needed` });\n      }\n    }\n    // A link that is down today may work tomorrow, so try three runs before giving up.\n    const before = memory.products?.[sku];\n    const tries = before?.links === links.join(' ') ? (before.tries || 1) + 1 : 1;\n    // A retry that still fails brings nothing new, so it does not trigger another email.\n    if (tries === 1 || !broken) saved += images.filter((image) => image.status === 'saved').length;\n    done.push({ sku, links: links.join(' '), tries, retry: broken && tries < 3 });\n  }\n}\n\nif (!failure && compared.products.length && !done.length) problems.push('The run stopped before any product was complete. Raise the spending limit in Settings.');\n\nconst key = (issue) => [issue.sku, issue.link || '', issue.problem].join(' ');\nconst reported = new Set(memory.reported || []);\nreturn [{\n  json: {\n    saved,\n    waiting,\n    problems,\n    done,\n    zips: saved ? $('Get ZIP links').first().json.zips : [],\n    issues: issues.filter((issue) => !reported.has(key(issue))),\n    openIssues: issues.map(key),\n  },\n}];"
+        "jsCode": "// Sorts the results into finished products, images to fix and products left for the next run.\nconst settings = $('Settings').first().json;\nconst compared = $('Compare with last run').first().json;\nconst memory = $getWorkflowStaticData('global');\nconst rows = $input.all().map((item) => item.json);\nconst failure = rows.find((row) => row.problem);\nconst problems = [...compared.problems, ...(failure ? [failure.problem] : [])];\nconst issues = [...compared.issues];\nconst done = [];\nlet waiting = compared.waiting;\nlet saved = 0;\n\nif (!failure) {\n  const results = new Map(rows.map((row) => [`${row.name} ${row.url}`, row]));\n  for (const { sku, links } of compared.products) {\n    const images = links.map((link) => results.get(`${sku} ${link}`));\n    if (images.some((image) => !image)) {\n      waiting += 1;\n      continue;\n    }\n    let broken = false;\n    for (const image of images) {\n      const longest = Math.max(image.width || 0, image.height || 0);\n      if (image.status !== 'saved') {\n        broken = true;\n        issues.push({ sku, link: image.url, problem: `Broken link: ${image.error}` });\n      } else if (longest < settings.smallestPixels) {\n        issues.push({ sku, link: image.url, problem: `Too small: ${longest} pixels, ${settings.smallestPixels} needed` });\n      }\n    }\n    // A link that is down today may work tomorrow, so try three runs before giving up.\n    const before = memory.products?.[sku];\n    const tries = before?.links === links.join(' ') ? (before.tries || 1) + 1 : 1;\n    // A retry that still fails brings nothing new, so it does not trigger another email.\n    if (tries === 1 || !broken) saved += images.filter((image) => image.status === 'saved').length;\n    done.push({ sku, links: links.join(' '), tries, retry: broken && tries < 3 });\n  }\n}\n\nif (!failure && compared.products.length && !done.length) problems.push('The run stopped before any product was complete. Raise the spending limit in Settings.');\n\nconst key = (issue) => [issue.sku, issue.link || '', issue.problem].join(' ');\nconst reported = new Set(memory.reported || []);\nreturn [{\n  json: {\n    saved,\n    waiting,\n    problems,\n    done,\n    zips: saved ? $('Get ZIP links').first().json.data.zips : [],\n    issues: issues.filter((issue) => !reported.has(key(issue))),\n    openIssues: issues.map(key),\n  },\n}];"
       },
       "id": "f86dd237-1a1f-5767-a7b4-0f1d4dbba57e",
       "name": "Check every image",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
+        2120,
         60
       ]
     },
@@ -487,7 +429,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2580,
+        2340,
         60
       ]
     },
@@ -500,7 +442,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2820,
+        2580,
         60
       ]
     },
@@ -519,7 +461,7 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        3040,
+        2800,
         60
       ],
       "retryOnFail": true,
@@ -535,7 +477,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3300,
+        3060,
         260
       ]
     }
@@ -625,7 +567,7 @@
       "main": [
         [
           {
-            "node": "Start image download",
+            "node": "Download the images",
             "type": "main",
             "index": 0
           }
@@ -639,47 +581,11 @@
         ]
       ]
     },
-    "Start image download": {
+    "Download the images": {
       "main": [
-        [
-          {
-            "node": "Is it still running?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Note what failed",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is it still running?": {
-      "main": [
-        [
-          {
-            "node": "Check progress",
-            "type": "main",
-            "index": 0
-          }
-        ],
         [
           {
             "node": "Get ZIP links",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Check progress": {
-      "main": [
-        [
-          {
-            "node": "Is it still running?",
             "type": "main",
             "index": 0
           }
