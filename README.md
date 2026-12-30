@@ -12,7 +12,7 @@ Follow the [community nodes installation guide](https://docs.n8n.io/integrations
 
 1. Create an Apify account.
 2. In the Apify Console, open **Settings > API & Integrations** and copy your API token.
-3. In n8n, create an **Apify API** credential and paste the token.
+3. In n8n, create a **Podcast Transcriber Apify API** credential and paste the token.
 
 ## Operations
 

@@ -18,7 +18,7 @@ async function call<T>(
 ): Promise<T> {
 	const { path, ...rest } = options;
 	try {
-		return (await this.helpers.httpRequestWithAuthentication.call(this, 'apifyApi', {
+		return (await this.helpers.httpRequestWithAuthentication.call(this, 'podcastTranscriberApifyApi', {
 			...rest,
 			url: `${API}${path}`,
 			headers: { 'x-apify-integration-platform': 'n8n' },

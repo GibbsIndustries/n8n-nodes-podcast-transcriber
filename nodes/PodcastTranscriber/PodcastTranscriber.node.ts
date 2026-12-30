@@ -26,7 +26,7 @@ export class PodcastTranscriber implements INodeType {
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
-		credentials: [{ name: 'apifyApi', required: true }],
+		credentials: [{ name: 'podcastTranscriberApifyApi', required: true }],
 		properties: [
 			{
 				displayName:

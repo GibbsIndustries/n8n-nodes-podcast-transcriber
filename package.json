@@ -38,7 +38,7 @@
 		"n8nNodesApiVersion": 1,
 		"strict": true,
 		"credentials": [
-			"dist/credentials/ApifyApi.credentials.js"
+			"dist/credentials/PodcastTranscriberApifyApi.credentials.js"
 		],
 		"nodes": [
 			"dist/nodes/PodcastTranscriber/PodcastTranscriber.node.js"

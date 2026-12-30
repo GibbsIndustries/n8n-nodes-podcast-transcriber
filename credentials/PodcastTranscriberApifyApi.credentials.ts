@@ -6,10 +6,10 @@ import type {
 	INodeProperties,
 } from 'n8n-workflow';
 
-export class ApifyApi implements ICredentialType {
-	name = 'apifyApi';
+export class PodcastTranscriberApifyApi implements ICredentialType {
+	name = 'podcastTranscriberApifyApi';
 
-	displayName = 'Apify API';
+	displayName = 'Podcast Transcriber Apify API';
 
 	icon: Icon = {
 		light: 'file:../icons/transcriber.svg',
